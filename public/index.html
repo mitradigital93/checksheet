@@ -73,7 +73,7 @@ td.t{font-weight:700;min-width:64px;background:#f4f8f7}
 .tabs button{flex:1;border:0;background:none;padding:8px;border-radius:8px;font-weight:600;cursor:pointer;color:var(--mut)}
 .tabs button.on{background:#fff;color:var(--ink);box-shadow:var(--sh)}
 label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px}
-input,select{padding:10px 12px;border:0;border-radius:10px;background:#f4f8f7;box-shadow:var(--line);font-weight:400;width:100%}
+input,select{padding:10px 12px;border:0;border-radius:10px;background:#f4f8f7;box-shadow:var(--line);font-weight:400;font-size:16px;width:100%}
 .err{color:var(--bad);font-size:13px;min-height:18px}
 
 /* Modal & toast */
@@ -85,6 +85,32 @@ input,select{padding:10px 12px;border:0;border-radius:10px;background:#f4f8f7;bo
 @keyframes in{from{opacity:0;transform:translateY(8px) scale(.98)}}
 @keyframes fade{from{opacity:0}}
 
+.wrap{overflow:auto;flex:1;max-height:calc(100dvh - 200px)}
+thead th{position:sticky;top:0;z-index:2}
+.vt{flex:none;max-width:260px;width:100%;align-self:center}
+.dayv .top h2{flex:1;text-align:center;font-size:15px}
+.grp{padding:10px 12px 0;font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase}
+.dr{padding:12px;box-shadow:var(--line);display:flex;flex-direction:column;gap:10px}
+.dr .hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dr .nm{font-weight:700;min-width:0}.dr .nm small{display:block;color:var(--mut);font-weight:400}
+.dc{border:0;border-radius:12px;min-width:56px;height:52px;padding:0 14px;font-weight:700;font-size:16px;background:#eef3f1;color:#94a3a0;cursor:pointer;transition:transform 100ms var(--ease-out)}
+.dc:active{transform:scale(.96)}
+.dc.ok{background:var(--ok-bg);color:var(--ok-ink)}.dc.wa{background:var(--wa-bg);color:var(--wa-ink)}
+.dc small{font-weight:400;opacity:.7;margin-left:3px}
+.ctl{display:flex;gap:8px;align-items:center}.ctl .dc{flex:1}.ctl .btn{height:52px;width:52px;font-size:22px;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:0;border-radius:999px;padding:5px 10px;font-size:12px;background:#eef3f1;color:var(--mut);font-weight:600}
+button.chip{cursor:pointer;background:#e2efec;color:var(--pri);padding:8px 12px;font-size:13px}
+.dr.arch{opacity:.55}
+@keyframes sheet{from{opacity:0;transform:translateY(24px)}}
+@media(max-width:700px){
+  header{padding:8px 10px}header h1{display:none}
+  header .nav{flex:1;justify-content:space-between}header .nav b{min-width:0;flex:1}
+  main{padding:8px}
+  th,td{height:44px;min-width:44px}
+  .ov{align-items:flex-end;padding:0}
+  .modal{max-width:none;max-height:92dvh;overflow:auto;border-radius:18px 18px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom));animation-name:sheet}
+}
 tr.arch td{opacity:.55}
 .sw{flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
 .sw input{width:20px;height:20px;padding:0;flex:none}
@@ -96,13 +122,13 @@ footer{padding:5px 12px;font-size:11px;color:var(--mut);text-align:center;backgr
 </head>
 <body>
 <div id="app" style="display:contents"></div>
-<footer>Checksheet Harian · v1.1.0 · Dibuat 16 Desember 2026</footer>
+<footer>Ver · v1.2.0 · Created by syamsi</footer>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let now=new Date();
 const ts=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const S={user:null,invite:false,acts:[],stk:{},showArch:false,ent:{},ym:now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'),mode:'login'};
+const S={user:null,invite:false,acts:[],stk:{},showArch:false,view:matchMedia('(max-width:700px)').matches?'day':'month',day:new Date().getDate(),snap:true,ent:{},ym:now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'),mode:'login'};
 
 async function api(p,m='GET',b){
   const r=await fetch('/api/'+p,{method:m,headers:b?{'content-type':'application/json'}:{},body:b?JSON.stringify(b):undefined});
@@ -144,15 +170,26 @@ async function loadAll(){
   S.acts=a.activities;S.stk=k.streaks;S.ent={};
   e.entries.forEach(x=>S.ent[x.activity_id+'_'+Number(x.date.slice(8))]=x.value);
 }
-async function boot(){await loadAll();render();}
+async function boot(){await loadAll();S.snap=true;render();}
 const dstr=d=>S.ym+'-'+String(d).padStart(2,'0');
 
-async function setVal(aid,d,v){
-  const k=aid+'_'+d,old=S.ent[k];
+const tm={};
+function setVal(aid,d,v){
+  const k=aid+'_'+d,ds=dstr(d),old=tm[k]?tm[k].old:S.ent[k];
   if(v>0)S.ent[k]=v;else delete S.ent[k];
+  if(v>0&&navigator.vibrate)navigator.vibrate(10);
   render();
-  try{await api('entries','PUT',{activity_id:aid,date:dstr(d),value:v});refreshStk();}
-  catch(x){if(old)S.ent[k]=old;else delete S.ent[k];render();toast(x.message);}
+  if(tm[k])clearTimeout(tm[k].id);
+  tm[k]={old,id:setTimeout(async()=>{delete tm[k];
+    try{await api('entries','PUT',{activity_id:aid,date:ds,value:v});refreshStk();}
+    catch(x){if(S.ym===ds.slice(0,7)){if(old)S.ent[k]=old;else delete S.ent[k];render();}toast(x.message);}
+  },300)};
+}
+async function go(dd){
+  const [y,m]=S.ym.split('-').map(Number),d=new Date(y,m-1,S.day+dd),ny=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  S.day=d.getDate();
+  if(ny!==S.ym){S.ym=ny;try{await loadAll()}catch(x){toast(x.message)}}
+  render();
 }
 
 /* ---------- Render ---------- */
@@ -188,28 +225,58 @@ function render(){
   const archCard=arc.length?`<section class="card"><div class="top"><h2>Arsip (${arc.length})</h2><button class="btn sm" id="ta">${S.showArch?'Sembunyikan dari tabel':'Tampilkan di tabel'}</button></div>
     ${arc.map(a=>`<div class="ai"><span>${esc(a.name)}${a.time_label?' · '+esc(a.time_label):''}</span><button class="btn sm" data-restore="${a.id}">Pulihkan</button></div>`).join('')}</section>`:'';
 
-  const body=(act.length||arc.length)?
+  const monthBody=(act.length||arc.length)?
     sec('Checklist harian','check',checks,'<th class="s1">Waktu</th><th class="s2 k">Kegiatan</th>',rowC)+
     sec('Hitungan &amp; target','count',counts,'<th class="s1">Kegiatan</th><th class="s2">Target</th>',rowN)+archCard
    :`<div class="card grow empty"><h2>Belum ada kegiatan</h2><p>Mulai dengan menambahkan kegiatan pertama. Pilih checklist untuk kegiatan ya/tidak, atau hitungan untuk kegiatan yang punya target angka.</p>
      <div class="row"><button class="btn pri" data-add="check">+ Checklist</button><button class="btn pri" data-add="count">+ Hitungan</button></div></div>`;
 
+  const D=Math.min(S.day,n);S.day=D;
+  const dl=new Date(y,m-1,D).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const rowD=a=>{
+    const v=S.ent[a.id+'_'+D]||0,k=S.stk[a.id]||{cur:0,best:0};let ach=0;
+    days.forEach(d=>{const x=S.ent[a.id+'_'+d]||0;if(d<=el&&(a.type==='count'?x>=a.target:x>0))ach++});
+    const den=Math.max(0,el-first(a)+1),pct=den?Math.round(ach/den*100)+'%':'-';
+    const chips=`<div class="chips"><span class="chip">${pct} bulan ini</span><span class="chip">streak ${k.cur} hr</span></div>`;
+    const nm=`<div class="nm">${esc(a.name)}${a.time_label?`<small>${esc(a.time_label)}</small>`:''}</div>`;
+    const ed=`<button class="chip b" data-edit="${a.id}" aria-label="Ubah">✎</button>`;
+    if(a.type==='check'){
+      const cls=v?'ok':miss(a,D)?'wa':'';
+      return `<div class="dr${a.archived?' arch':''}"><div class="hd">${nm}<button class="c dc ${cls}" data-a="${a.id}" data-d="${D}">${v?'OK':'-'}</button></div><div class="hd">${chips}${ed}</div></div>`;
+    }
+    const cls=v?(v>=a.target?'ok':'wa'):(miss(a,D)?'wa':'');
+    const q=(x)=>`<button class="chip b" data-inc="${a.id},${x}">+${x}</button>`;
+    return `<div class="dr${a.archived?' arch':''}"><div class="hd">${nm}${ed}</div>
+      <div class="ctl"><button class="btn" data-inc="${a.id},-1" aria-label="Kurangi">−</button><button class="c dc ${cls}" data-a="${a.id}" data-d="${D}">${v||'-'}<small>/ ${a.target.toLocaleString('id-ID')}</small></button><button class="btn" data-inc="${a.id},1" aria-label="Tambah">+</button></div>
+      <div class="chips">${a.target>=20?q(10):''}${a.target>=100?q(100):''}<button class="chip b" data-fill="${a.id}">Penuhi target</button></div>${chips}</div>`;
+  };
+  const grp=(t,l)=>l.length?`<div class="grp">${t}</div>${l.map(rowD).join('')}`:'';
+  const dayBody=`<section class="card dayv"><div class="top"><button class="btn sm" data-dd="-1" aria-label="Hari sebelumnya">‹</button><h2>${dl}</h2><button class="btn sm" data-dd="1" aria-label="Hari berikutnya">›</button></div>${grp('Checklist',checks)}${grp('Hitungan',counts)}<div style="height:8px"></div></section>`+archCard;
+  const vt=`<div class="tabs vt"><button data-view="day" class="${S.view==='day'?'on':''}">Hari</button><button data-view="month" class="${S.view==='month'?'on':''}">Bulan</button></div>`;
+  const body=(!act.length&&!arc.length)?monthBody:vt+(S.view==='day'?dayBody:monthBody);
+  const keep=[...document.querySelectorAll('.wrap')].map(w=>w.scrollLeft),mt=(document.querySelector('main')||{}).scrollTop||0;
   $('#app').innerHTML=`<header><h1>Checksheet Harian</h1>
     <div class="nav"><button class="btn" data-mv="-1" aria-label="Bulan sebelumnya">‹</button><b>${title}</b><button class="btn" data-mv="1" aria-label="Bulan berikutnya">›</button><button class="btn" data-mv="0">Hari ini</button></div>
-    <button class="btn" id="st">${esc(S.user.username)} ⚙</button><button class="btn" id="lo">Keluar</button></header><main>${body}</main>`;
+    <button class="btn" id="st" aria-label="Pengaturan">⚙</button></header><main>${body}</main>`;
+  const mn=document.querySelector('main');
+  document.querySelectorAll('.wrap').forEach((w,i)=>{
+    const t=w.querySelector('th.today'),s2=w.querySelector('th.s2');
+    if(S.snap&&t&&s2)w.scrollLeft=Math.max(0,t.offsetLeft-s2.offsetLeft-s2.offsetWidth-6);else w.scrollLeft=keep[i]||0;
+  });
+  if(mn)mn.scrollTop=mt;S.snap=false;
 }
 
 async function archive(id,v){try{await api('activities/'+id,'PUT',{archived:v});await loadAll();render();}catch(x){toast(x.message)}}
 async function refreshStk(){try{S.stk=(await api('streaks?today='+ts())).streaks;render();}catch(x){}}
 
 function settingsForm(){
-  const o=modal(`<h3>Pengaturan</h3>
+  const o=modal(`<h3>Pengaturan · ${esc(S.user.username)}</h3>
     <label class="sw">Tandai hari lampau yang kosong sebagai oranye<input id="sm" type="checkbox" ${S.user.mark_missed?'checked':''}></label>
     <h3>Ganti password</h3>
     <label>Password lama<input id="po" type="password" autocomplete="current-password"></label>
     <label>Password baru (min. 6 karakter)<input id="pn" type="password" autocomplete="new-password"></label>
     <div class="err" id="se"></div>
-    <div class="acts"><button class="btn sm" id="sx">Tutup</button><button class="btn sm pri" id="sp">Ganti password</button></div>`);
+    <div class="acts"><button class="btn sm bad" id="lo" style="margin-right:auto">Keluar</button><button class="btn sm" id="sx">Tutup</button><button class="btn sm pri" id="sp">Ganti password</button></div>`);
   o.querySelector('#sx').onclick=()=>o.remove();
   o.querySelector('#sm').onchange=async e=>{
     const v=e.target.checked?1:0;
@@ -228,16 +295,20 @@ document.addEventListener('click',async e=>{
   const t=e.target;
   const mv=t.closest('[data-mv]');
   if(mv){const v=+mv.dataset.mv;
-    if(v===0)S.ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
-    else{const [y,m]=S.ym.split('-').map(Number);const d=new Date(y,m-1+v,1);S.ym=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
-    try{await loadAll();render();}catch(x){toast(x.message)}return;}
-  if(t.closest('#lo')){await api('logout','POST').catch(()=>{});S.user=null;S.mode='login';showAuth();return;}
+    if(v===0)S.day=now.getDate(),S.ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+    else{const [y,m]=S.ym.split('-').map(Number);const d=new Date(y,m-1+v,1);S.ym=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');S.day=1;}
+    try{await loadAll();S.snap=true;render();}catch(x){toast(x.message)}return;}
+  if(t.closest('#lo')){await api('logout','POST').catch(()=>{});S.user=null;S.mode='login';document.querySelectorAll('.ov').forEach(x=>x.remove());showAuth();return;}
   if(t.closest('#st'))return settingsForm();
   if(t.closest('#ta')){S.showArch=!S.showArch;return render();}
   const rs=t.closest('[data-restore]');if(rs)return archive(rs.dataset.restore,0);
+  const vw=t.closest('[data-view]');if(vw){S.view=vw.dataset.view;S.snap=true;return render();}
+  const dn=t.closest('[data-dd]');if(dn)return go(+dn.dataset.dd);
+  const ic=t.closest('[data-inc]');if(ic){const [aid,dl]=ic.dataset.inc.split(',').map(Number);return setVal(aid,S.day,Math.max(0,(S.ent[aid+'_'+S.day]||0)+dl));}
+  const fl=t.closest('[data-fill]');if(fl){const a=S.acts.find(x=>x.id==fl.dataset.fill);return setVal(a.id,S.day,a.target);}
   const ad=t.closest('[data-add]');if(ad)return actForm({type:ad.dataset.add});
   const ed=t.closest('[data-edit]');if(ed)return actForm(S.acts.find(a=>a.id==ed.dataset.edit));
-  const c=t.closest('td.c');
+  const c=t.closest('.c[data-a]');
   if(c){const aid=+c.dataset.a,d=+c.dataset.d,a=S.acts.find(x=>x.id===aid),cur=S.ent[aid+'_'+d]||0;
     if(a.type==='check')return setVal(aid,d,cur?0:1);
     return cntForm(a,d,cur);}
@@ -279,6 +350,13 @@ function actForm(a){
   };
 }
 
+let sx=0,sy=0;
+document.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY},{passive:true});
+document.addEventListener('touchend',e=>{
+  if(!S.user||S.view!=='day'||!e.target.closest||!e.target.closest('.dayv'))return;
+  const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+  if(Math.abs(dx)>70&&Math.abs(dy)<40)go(dx<0?1:-1);
+},{passive:true});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 (async()=>{
   try{
