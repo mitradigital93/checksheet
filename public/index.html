@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Checksheet">
+<title>Checksheet Harian</title>
+<style>
+:root{
+  --ease-out:cubic-bezier(.23,1,.32,1);--dur:160ms;--dur-modal:200ms;
+  --bg:#eef3f1;--card:#fff;--ink:#12201d;--mut:#5b6b67;--pri:#0f766e;--pri-d:#0b5a54;
+  --ok-bg:#bbf7d0;--ok-ink:#14532d;--wa-bg:#fed7aa;--wa-ink:#9a3412;--bad:#b42318;
+  --sh:0 1px 2px rgba(18,32,29,.08),0 6px 18px rgba(18,32,29,.07);
+  --line:inset 0 0 0 1px rgba(18,32,29,.07);
+}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button,input,select{font:inherit;color:inherit}
+.btn{border:0;border-radius:10px;padding:9px 14px;background:#fff;box-shadow:var(--sh);cursor:pointer;font-weight:600;transition:transform 100ms var(--ease-out),background var(--dur) var(--ease-out)}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--pri);color:#fff}.btn.pri:active{background:var(--pri-d)}
+.btn.bad{color:var(--bad)}
+.btn.sm{padding:6px 10px;font-size:13px}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+/* Header */
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;background:var(--pri);color:#fff}
+header h1{font-size:17px;flex:1 1 auto;white-space:nowrap}
+header .nav{display:flex;align-items:center;gap:6px}
+header .nav b{min-width:128px;text-align:center;text-transform:capitalize}
+header .btn{background:rgba(255,255,255,.16);box-shadow:none;color:#fff;padding:7px 11px}
+header .btn:active{background:rgba(255,255,255,.28)}
+header .who{font-size:13px;opacity:.9}
+
+/* Main */
+main{flex:1;min-height:0;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border-radius:14px;box-shadow:var(--sh);display:flex;flex-direction:column;min-height:0}
+.card.grow{flex:1 1 auto}
+.card>.top{display:flex;align-items:center;justify-content:space-between;padding:10px 12px}
+.card h2{font-size:15px}
+.wrap{overflow-x:auto;flex:1}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:max-content}
+th,td{padding:0;height:38px;min-width:38px;text-align:center;background:#fff;box-shadow:var(--line);white-space:nowrap}
+th{background:#f4f8f7;font-size:12px;color:var(--mut);font-weight:600}
+th.today{background:var(--pri);color:#fff}
+.s1,.s2{position:sticky;z-index:2;text-align:left;padding:0 10px}
+.s1{left:0;width:92px;min-width:92px;max-width:92px;overflow:hidden;text-overflow:ellipsis}
+.s2{width:130px;min-width:130px;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+.w.s2,.s2.k{left:92px}
+.cnt .s1{width:150px;min-width:150px;max-width:150px}.cnt .s2{left:150px;width:64px;min-width:64px;max-width:64px;text-align:center}
+th.s1,th.s2{z-index:3}
+td.c{cursor:pointer;user-select:none;font-weight:700;color:#94a3a0}
+td.c.ok{background:var(--ok-bg);color:var(--ok-ink)}
+td.c.wa{background:var(--wa-bg);color:var(--wa-ink)}
+td.t{font-weight:700;min-width:64px;background:#f4f8f7}
+.lnk{all:unset;cursor:pointer;display:block;width:100%;padding:10px 0;overflow:hidden;text-overflow:ellipsis}
+.lnk::after{content:" ✎";color:var(--mut);font-size:12px}
+.hint{padding:14px 12px;color:var(--mut)}
+
+/* Kosong & Auth */
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:24px}
+.empty h2{font-size:20px}.empty p{color:var(--mut);max-width:340px}
+.empty .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.auth{flex:1;display:flex;align-items:center;justify-content:center;padding:16px;background:linear-gradient(160deg,#0f766e,#134e4a)}
+.auth .box{width:100%;max-width:380px;background:#fff;border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:22px;display:flex;flex-direction:column;gap:12px;animation:in var(--dur-modal) var(--ease-out)}
+.tabs{display:flex;background:#eef3f1;border-radius:10px;padding:3px}
+.tabs button{flex:1;border:0;background:none;padding:8px;border-radius:8px;font-weight:600;cursor:pointer;color:var(--mut)}
+.tabs button.on{background:#fff;color:var(--ink);box-shadow:var(--sh)}
+label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px}
+input,select{padding:10px 12px;border:0;border-radius:10px;background:#f4f8f7;box-shadow:var(--line);font-weight:400;width:100%}
+.err{color:var(--bad);font-size:13px;min-height:18px}
+
+/* Modal & toast */
+.ov{position:fixed;inset:0;background:rgba(18,32,29,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20;animation:fade var(--dur) var(--ease-out)}
+.modal{background:#fff;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.25);width:100%;max-width:380px;padding:18px;display:flex;flex-direction:column;gap:12px;animation:in var(--dur-modal) var(--ease-out)}
+.modal h3{font-size:16px}
+.acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:calc(36px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#12201d;color:#fff;padding:9px 14px;border-radius:10px;z-index:30;animation:fade var(--dur) var(--ease-out)}
+@keyframes in{from{opacity:0;transform:translateY(8px) scale(.98)}}
+@keyframes fade{from{opacity:0}}
+
+tr.arch td{opacity:.55}
+.sw{flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
+.sw input{width:20px;height:20px;padding:0;flex:none}
+.ai{display:flex;align-items:center;gap:8px;padding:8px 12px;box-shadow:var(--line)}
+.ai span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+footer{padding:5px 12px;font-size:11px;color:var(--mut);text-align:center;background:#fff;box-shadow:0 -1px 6px rgba(18,32,29,.06)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app" style="display:contents"></div>
+<footer>Checksheet Harian · v1.1.0 · Dibuat 16 Desember 2026</footer>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let now=new Date();
+const ts=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const S={user:null,invite:false,acts:[],stk:{},showArch:false,ent:{},ym:now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'),mode:'login'};
+
+async function api(p,m='GET',b){
+  const r=await fetch('/api/'+p,{method:m,headers:b?{'content-type':'application/json'}:{},body:b?JSON.stringify(b):undefined});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){ if(r.status===401&&S.user){S.user=null;showAuth();} throw new Error(d.error||'Terjadi kesalahan'); }
+  return d;
+}
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),2600);}
+function modal(html){
+  const o=document.createElement('div');o.className='ov';o.innerHTML='<div class="modal">'+html+'</div>';
+  o.addEventListener('mousedown',e=>{if(e.target===o)o.remove()});
+  document.body.append(o);return o;
+}
+
+/* ---------- Auth ---------- */
+function showAuth(){
+  const reg=S.mode==='register';
+  $('#app').innerHTML=`<div class="auth"><form class="box" id="af">
+    <h1 style="font-size:20px">Checksheet Harian</h1>
+    <div class="tabs"><button type="button" data-m="login" class="${reg?'':'on'}">Masuk</button><button type="button" data-m="register" class="${reg?'on':''}">Daftar</button></div>
+    <label>Username<input name="u" autocomplete="username" autocapitalize="none" required></label>
+    <label>Password<input name="p" type="password" autocomplete="${reg?'new-password':'current-password'}" required></label>
+    ${reg&&S.invite?'<label>Kode undangan<input name="i" required></label>':''}
+    <div class="err" id="ae"></div>
+    <button class="btn pri">${reg?'Buat akun':'Masuk'}</button></form></div>`;
+  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;showAuth()});
+  $('#af').onsubmit=async e=>{
+    e.preventDefault();const f=e.target;
+    try{
+      const d=await api(reg?'register':'login','POST',{username:f.u.value,password:f.p.value,invite:f.i?.value});
+      S.user=d.user;await boot();
+    }catch(x){$('#ae').textContent=x.message}
+  };
+}
+
+/* ---------- Data ---------- */
+async function loadAll(){
+  const [a,e,k]=await Promise.all([api('activities'),api('entries?month='+S.ym),api('streaks?today='+ts())]);
+  S.acts=a.activities;S.stk=k.streaks;S.ent={};
+  e.entries.forEach(x=>S.ent[x.activity_id+'_'+Number(x.date.slice(8))]=x.value);
+}
+async function boot(){await loadAll();render();}
+const dstr=d=>S.ym+'-'+String(d).padStart(2,'0');
+
+async function setVal(aid,d,v){
+  const k=aid+'_'+d,old=S.ent[k];
+  if(v>0)S.ent[k]=v;else delete S.ent[k];
+  render();
+  try{await api('entries','PUT',{activity_id:aid,date:dstr(d),value:v});refreshStk();}
+  catch(x){if(old)S.ent[k]=old;else delete S.ent[k];render();toast(x.message);}
+}
+
+/* ---------- Render ---------- */
+function render(){
+  now=new Date();
+  const [y,m]=S.ym.split('-').map(Number),n=new Date(y,m,0).getDate(),T=ts();
+  const tk=(now.getFullYear()===y&&now.getMonth()+1===m)?now.getDate():0;
+  const el=tk||(S.ym<T.slice(0,7)?n:0),mm=S.user.mark_missed;
+  const title=new Date(y,m-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+  const days=[...Array(n)].map((_,i)=>i+1);
+  const th=days.map(d=>`<th class="${d===tk?'today':''}">${d}</th>`).join('');
+  const act=S.acts.filter(a=>!a.archived),arc=S.acts.filter(a=>a.archived),vis=S.showArch?S.acts:act;
+  const checks=vis.filter(a=>a.type==='check'),counts=vis.filter(a=>a.type==='count');
+  const first=a=>{const sd=a.start_date||'';return sd>dstr(n)?n+1:(sd>dstr(1)?+sd.slice(8):1)};
+  const miss=(a,d)=>mm&&dstr(d)<T&&dstr(d)>=(a.start_date||'');
+  const stat=(a,ach)=>{const den=Math.max(0,el-first(a)+1),k=S.stk[a.id]||{cur:0,best:0};
+    return `<td class="t">${den?Math.round(ach/den*100)+'%':'-'}</td><td class="t" title="Terbaik: ${k.best} hari">${k.cur} hr</td>`};
+
+  const rowC=a=>{let c=0,ach=0;
+    const tds=days.map(d=>{const v=S.ent[a.id+'_'+d];if(v){c++;if(d<=el)ach++;}
+      return `<td class="c ${v?'ok':miss(a,d)?'wa':''}" data-a="${a.id}" data-d="${d}">${v?'OK':'-'}</td>`}).join('');
+    return `<tr class="${a.archived?'arch':''}"><td class="s1">${esc(a.time_label||'-')}</td><td class="s2 k"><button class="lnk" data-edit="${a.id}">${esc(a.name)}</button></td>${tds}<td class="t">${c}/${n}</td>${stat(a,ach)}</tr>`};
+  const rowN=a=>{let sum=0,ach=0;
+    const tds=days.map(d=>{const v=S.ent[a.id+'_'+d];if(v)sum+=v;if(v>=a.target&&d<=el)ach++;
+      const cls=v?(v>=a.target?'ok':'wa'):(miss(a,d)?'wa':'');
+      return `<td class="c ${cls}" data-a="${a.id}" data-d="${d}">${v||'-'}</td>`}).join('');
+    return `<tr class="${a.archived?'arch':''}"><td class="s1"><button class="lnk" data-edit="${a.id}">${esc(a.name)}</button></td><td class="s2">${a.target.toLocaleString('id-ID')}</td>${tds}<td class="t">${sum.toLocaleString('id-ID')}</td>${stat(a,ach)}</tr>`};
+
+  const sec=(ttl,type,list,head,row)=>`<section class="card ${list.length?'':'grow'}"><div class="top"><h2>${ttl}</h2><button class="btn sm" data-add="${type}">+ Tambah</button></div>
+    ${list.length?`<div class="wrap ${type==='count'?'cnt':''}"><table><thead><tr>${head}${th}<th>Total</th><th>%</th><th>Streak</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`
+    :`<p class="hint">Belum ada kegiatan di bagian ini.</p>`}</section>`;
+
+  const archCard=arc.length?`<section class="card"><div class="top"><h2>Arsip (${arc.length})</h2><button class="btn sm" id="ta">${S.showArch?'Sembunyikan dari tabel':'Tampilkan di tabel'}</button></div>
+    ${arc.map(a=>`<div class="ai"><span>${esc(a.name)}${a.time_label?' · '+esc(a.time_label):''}</span><button class="btn sm" data-restore="${a.id}">Pulihkan</button></div>`).join('')}</section>`:'';
+
+  const body=(act.length||arc.length)?
+    sec('Checklist harian','check',checks,'<th class="s1">Waktu</th><th class="s2 k">Kegiatan</th>',rowC)+
+    sec('Hitungan &amp; target','count',counts,'<th class="s1">Kegiatan</th><th class="s2">Target</th>',rowN)+archCard
+   :`<div class="card grow empty"><h2>Belum ada kegiatan</h2><p>Mulai dengan menambahkan kegiatan pertama. Pilih checklist untuk kegiatan ya/tidak, atau hitungan untuk kegiatan yang punya target angka.</p>
+     <div class="row"><button class="btn pri" data-add="check">+ Checklist</button><button class="btn pri" data-add="count">+ Hitungan</button></div></div>`;
+
+  $('#app').innerHTML=`<header><h1>Checksheet Harian</h1>
+    <div class="nav"><button class="btn" data-mv="-1" aria-label="Bulan sebelumnya">‹</button><b>${title}</b><button class="btn" data-mv="1" aria-label="Bulan berikutnya">›</button><button class="btn" data-mv="0">Hari ini</button></div>
+    <button class="btn" id="st">${esc(S.user.username)} ⚙</button><button class="btn" id="lo">Keluar</button></header><main>${body}</main>`;
+}
+
+async function archive(id,v){try{await api('activities/'+id,'PUT',{archived:v});await loadAll();render();}catch(x){toast(x.message)}}
+async function refreshStk(){try{S.stk=(await api('streaks?today='+ts())).streaks;render();}catch(x){}}
+
+function settingsForm(){
+  const o=modal(`<h3>Pengaturan</h3>
+    <label class="sw">Tandai hari lampau yang kosong sebagai oranye<input id="sm" type="checkbox" ${S.user.mark_missed?'checked':''}></label>
+    <h3>Ganti password</h3>
+    <label>Password lama<input id="po" type="password" autocomplete="current-password"></label>
+    <label>Password baru (min. 6 karakter)<input id="pn" type="password" autocomplete="new-password"></label>
+    <div class="err" id="se"></div>
+    <div class="acts"><button class="btn sm" id="sx">Tutup</button><button class="btn sm pri" id="sp">Ganti password</button></div>`);
+  o.querySelector('#sx').onclick=()=>o.remove();
+  o.querySelector('#sm').onchange=async e=>{
+    const v=e.target.checked?1:0;
+    try{await api('settings','PUT',{mark_missed:v});S.user.mark_missed=v;render();}
+    catch(x){e.target.checked=!v;o.querySelector('#se').textContent=x.message}
+  };
+  o.querySelector('#sp').onclick=async()=>{
+    try{await api('password','POST',{old:o.querySelector('#po').value,new:o.querySelector('#pn').value});o.remove();toast('Password berhasil diganti');}
+    catch(x){o.querySelector('#se').textContent=x.message}
+  };
+}
+
+/* ---------- Interaksi ---------- */
+document.addEventListener('click',async e=>{
+  if(!S.user)return;
+  const t=e.target;
+  const mv=t.closest('[data-mv]');
+  if(mv){const v=+mv.dataset.mv;
+    if(v===0)S.ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+    else{const [y,m]=S.ym.split('-').map(Number);const d=new Date(y,m-1+v,1);S.ym=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+    try{await loadAll();render();}catch(x){toast(x.message)}return;}
+  if(t.closest('#lo')){await api('logout','POST').catch(()=>{});S.user=null;S.mode='login';showAuth();return;}
+  if(t.closest('#st'))return settingsForm();
+  if(t.closest('#ta')){S.showArch=!S.showArch;return render();}
+  const rs=t.closest('[data-restore]');if(rs)return archive(rs.dataset.restore,0);
+  const ad=t.closest('[data-add]');if(ad)return actForm({type:ad.dataset.add});
+  const ed=t.closest('[data-edit]');if(ed)return actForm(S.acts.find(a=>a.id==ed.dataset.edit));
+  const c=t.closest('td.c');
+  if(c){const aid=+c.dataset.a,d=+c.dataset.d,a=S.acts.find(x=>x.id===aid),cur=S.ent[aid+'_'+d]||0;
+    if(a.type==='check')return setVal(aid,d,cur?0:1);
+    return cntForm(a,d,cur);}
+});
+
+function cntForm(a,d,cur){
+  const o=modal(`<h3>${esc(a.name)} · tanggal ${d}</h3>
+    <label>Hasil (target ${a.target.toLocaleString('id-ID')})<input id="cv" type="number" inputmode="numeric" min="0" value="${cur||''}"></label>
+    <div class="acts"><button class="btn sm" id="cx">Batal</button><button class="btn sm bad" id="cd">Kosongkan</button><button class="btn sm" id="ct">Penuhi target</button><button class="btn sm pri" id="cs">Simpan</button></div>`);
+  const inp=o.querySelector('#cv');inp.focus();inp.select();
+  const save=v=>{o.remove();setVal(a.id,d,Math.max(0,Math.floor(v)||0))};
+  o.querySelector('#cx').onclick=()=>o.remove();
+  o.querySelector('#cd').onclick=()=>save(0);
+  o.querySelector('#ct').onclick=()=>save(a.target);
+  o.querySelector('#cs').onclick=()=>save(+inp.value);
+  inp.onkeydown=e=>{if(e.key==='Enter')save(+inp.value)};
+}
+
+function actForm(a){
+  const isNew=!a.id,type=a.type;
+  const o=modal(`<h3>${isNew?'Tambah':'Ubah'} ${type==='count'?'hitungan':'checklist'}</h3>
+    <label>Nama kegiatan<input id="fn" maxlength="60" value="${esc(a.name||'')}"></label>
+    ${type==='check'?`<label>Waktu<input id="ft" list="wl" maxlength="40" placeholder="Contoh: Pagi" value="${esc(a.time_label||'')}"><datalist id="wl"><option value="Pagi"><option value="Siang"><option value="Sore"><option value="Malam"></datalist></label>`
+    :`<label>Target per hari<input id="fg" type="number" inputmode="numeric" min="1" value="${a.target||''}"></label>`}
+    <div class="err" id="fe"></div>
+    <div class="acts">${isNew?'':`<button class="btn sm bad" id="fd" style="margin-right:auto">Hapus</button><button class="btn sm" id="fa">${a.archived?'Pulihkan':'Arsipkan'}</button>`}<button class="btn sm" id="fx">Batal</button><button class="btn sm pri" id="fs">Simpan</button></div>`);
+  o.querySelector('#fn').focus();
+  o.querySelector('#fx').onclick=()=>o.remove();
+  const fa=o.querySelector('#fa');if(fa)fa.onclick=()=>{o.remove();archive(a.id,a.archived?0:1)};
+  const fd=o.querySelector('#fd');
+  if(fd)fd.onclick=async()=>{
+    if(!fd.dataset.s){fd.dataset.s=1;fd.textContent='Yakin hapus? Semua catatannya ikut hilang';return;}
+    try{await api('activities/'+a.id,'DELETE');o.remove();await loadAll();render();}catch(x){o.querySelector('#fe').textContent=x.message}
+  };
+  o.querySelector('#fs').onclick=async()=>{
+    const b={name:o.querySelector('#fn').value,type,time_label:o.querySelector('#ft')?.value,target:o.querySelector('#fg')?.value,start:ts()};
+    try{await api(isNew?'activities':'activities/'+a.id,isNew?'POST':'PUT',b);o.remove();await loadAll();render();}
+    catch(x){o.querySelector('#fe').textContent=x.message}
+  };
+}
+
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+(async()=>{
+  try{
+    const d=await api('me');S.invite=d.invite_required;
+    if(d.user){S.user=d.user;await boot();}else showAuth();
+  }catch(x){showAuth();toast('Gagal terhubung ke server')}
+})();
+</script>
+</body>
+</html>
