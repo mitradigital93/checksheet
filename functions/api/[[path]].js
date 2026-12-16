@@ -157,6 +157,6 @@ export async function onRequest({request:req,env,params}){
     }
     return J({error:'Tidak ditemukan'},404);
   }catch(e){
-    return J({error:'Kesalahan server: '+(e&&e.message?e.message:e)},500);
+    return J({error:'Kesalahan server'},500);
   }
 }
